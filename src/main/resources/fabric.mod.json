@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "absolute-defending",
+  "version": "${version}",
+  "name": "The Absolute Defending",
+  "description": "Nothing hurts you twice in the same way: your body studies what harms it, grows an answer and strikes back with it.",
+  "authors": ["Zax1eref"],
+  "license": "CC0-1.0",
+  "icon": "assets/absolute-defending/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["net.anas.absolutedefending.AbsoluteDefending"],
+    "client": ["net.anas.absolutedefending.client.AbsoluteDefendingClient"]
+  },
+  "mixins": ["absolute-defending.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.3",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}

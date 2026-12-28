@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "id": "absolute-defending-test",
+  "version": "1.0.0",
+  "environment": "*",
+  "entrypoints": {
+    "fabric-gametest": ["net.anas.absolutedefending.test.AbsoluteDefendingTest"]
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "required": true,
+  "package": "net.anas.absolutedefending.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "mixins": [
+    "EntityMixin",
+    "PlayerMixin"
+  ],
+  "client": [
+    "client.AvatarRendererMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

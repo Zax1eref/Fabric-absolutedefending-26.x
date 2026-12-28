@@ -1,0 +1,11 @@
+{
+  "values": [
+    "minecraft:arrow",
+    "minecraft:mob_projectile",
+    "minecraft:spit",
+    "minecraft:thrown",
+    "minecraft:trident",
+    "minecraft:wind_charge",
+    "minecraft:wither_skull"
+  ]
+}
