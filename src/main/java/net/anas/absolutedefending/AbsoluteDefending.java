@@ -11,6 +11,7 @@ import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
+import net.fabricmc.fabric.api.event.Event;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
@@ -35,19 +36,25 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.EnumMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 public final class AbsoluteDefending implements ModInitializer {
     /** The level at which a threat does nothing any more. */
     public static final int MASTERED = 3;
 
-    /** The mutations that a player has right now, from 1 to 3. Leaving the game sheds them. */
+    /** The mutations that a player has right now, from 1 to 3. Leaving the game and dying shed those that are not mastered. */
     private static final AttachmentType<Map<Threat, Integer>> GROWN = AttachmentRegistry.create(id("grown"), builder -> builder
             .syncWith(ByteBufCodecs.map(size -> new EnumMap<>(Threat.class), Threat.STREAM_CODEC, ByteBufCodecs.VAR_INT), AttachmentSyncPredicate.all()));
 
     /** The highest level that was ever reached against a threat. Not even death takes it away. */
     private static final AttachmentType<Map<Threat, Integer>> REMEMBERED = AttachmentRegistry.create(id("remembered"), builder -> builder
-            .persistent(Codec.unboundedMap(Threat.CODEC, Codec.intRange(1, MASTERED))).copyOnDeath());
+            .persistent(Codec.unboundedMap(Threat.CODEC, Codec.intRange(1, MASTERED))).copyOnDeath()
+            .syncWith(ByteBufCodecs.map(size -> new EnumMap<>(Threat.class), Threat.STREAM_CODEC, ByteBufCodecs.VAR_INT), AttachmentSyncPredicate.targetOnly()));
+
+    /** How far the body is on the way to the next level, from 0 to 1, for every threat that it is dealing with. */
+    private static final AttachmentType<Map<Threat, Float>> PROGRESS = AttachmentRegistry.create(id("progress"), builder -> builder
+            .syncWith(ByteBufCodecs.map(size -> new EnumMap<>(Threat.class), Threat.STREAM_CODEC, ByteBufCodecs.FLOAT), AttachmentSyncPredicate.targetOnly()));
 
     /** Damage that was absorbed and goes into the next hit. */
     private static final AttachmentType<Float> CHARGE = AttachmentRegistry.create(id("charge"), builder -> builder.syncWith(ByteBufCodecs.FLOAT, AttachmentSyncPredicate.all()));
@@ -76,7 +83,11 @@ public final class AbsoluteDefending implements ModInitializer {
                 remember((ServerPlayer) entity, threat, 1);
             }
         });
-        ServerPlayerEvents.AFTER_RESPAWN.register((old, player, alive) -> applyModifiers(player)); // coming back from the End makes a new body
+        // Fabric copies the attachments to the new body in the same event
+        Identifier copied = id("copied");
+        ServerPlayerEvents.AFTER_RESPAWN.addPhaseOrdering(Event.DEFAULT_PHASE, copied);
+        ServerPlayerEvents.AFTER_RESPAWN.register(copied, (old, player, alive) -> keepMastered(player));
+        ServerPlayerEvents.JOIN.register(AbsoluteDefending::keepMastered);
         ServerTickEvents.END_SERVER_TICK.register(server -> server.getPlayerList().getPlayers().forEach(player -> {
             if (player.isAlive() && player.hasAttached(BODY)) {
                 body(player).tick(player);
@@ -100,8 +111,20 @@ public final class AbsoluteDefending implements ModInitializer {
         return player.getAttachedOrElse(GROWN, Map.of()).getOrDefault(threat, 0);
     }
 
-    public static int remembered(ServerPlayer player, Threat threat) {
+    /** Works on both sides, but a client only knows it about its own player. */
+    public static int remembered(Player player, Threat threat) {
         return player.getAttachedOrElse(REMEMBERED, Map.of()).getOrDefault(threat, 0);
+    }
+
+    /** Works on both sides, but a client only knows it about its own player. */
+    public static float progress(Player player, Threat threat) {
+        return player.getAttachedOrElse(PROGRESS, Map.of()).getOrDefault(threat, 0F);
+    }
+
+    static void setProgress(ServerPlayer player, Map<Threat, Float> progress) {
+        if (!progress.equals(player.getAttachedOrElse(PROGRESS, Map.of()))) {
+            player.setAttached(PROGRESS, progress);
+        }
     }
 
     /** Works on both sides. */
@@ -117,6 +140,16 @@ public final class AbsoluteDefending implements ModInitializer {
         if (level > remembered(player, threat)) {
             player.setAttached(REMEMBERED, with(player.getAttached(REMEMBERED), threat, level));
         }
+    }
+
+    /** Whoever comes back into the world has a new body. */
+    private static void keepMastered(ServerPlayer player) {
+        for (Threat threat : Threat.values()) {
+            if (remembered(player, threat) == MASTERED) {
+                player.setAttached(GROWN, with(player.getAttached(GROWN), threat, MASTERED));
+            }
+        }
+        applyModifiers(player);
     }
 
     static void setLevel(ServerPlayer player, Threat threat, int level) {
@@ -186,7 +219,7 @@ public final class AbsoluteDefending implements ModInitializer {
             if (remembered > 0) {
                 int level = level(player, threat);
                 text.append(known++ == 0 ? "" : "\n").append(Component.literal(threat.label() + ": ").withStyle(ChatFormatting.WHITE))
-                        .append(level > 0 ? Component.literal(threat.armor + ", level " + level + " of " + MASTERED).withStyle(ChatFormatting.GREEN)
+                        .append(level > 0 ? Component.literal(threat.armor.toLowerCase(Locale.ROOT) + ", level " + level + " of " + MASTERED).withStyle(ChatFormatting.GREEN)
                                 : Component.literal("remembered, level " + remembered + " of " + MASTERED).withStyle(ChatFormatting.GRAY));
             }
         }
@@ -211,6 +244,7 @@ public final class AbsoluteDefending implements ModInitializer {
             player.removeAttached(BODY);
             player.removeAttached(GROWN);
             player.removeAttached(CHARGE);
+            player.removeAttached(PROGRESS);
             player.removeAttached(REMEMBERED);
             applyModifiers(player);
         }

@@ -1,9 +1,7 @@
 package net.anas.absolutedefending;
 
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
@@ -21,7 +19,7 @@ import java.util.Map;
 
 /**
  * What goes on in a player's body right now: every threat is met unprepared, studied, answered with a mutation that grows
- * while the threat goes on, and forgotten by the body, but not by the memory, once it has been gone for a while.
+ * while the threat goes on. Until it is mastered, the body forgets it, but not the memory, once it has been gone for a while.
  */
 final class Body {
     /** Ticks until a new threat is understood, and one that was met before. */
@@ -31,7 +29,7 @@ final class Body {
     private static final int STUDY_PER_HP = 10;
     /** Damage that a mutation has to face before it grows. */
     static final float GROWTH = 10;
-    /** Ticks without the threat until the mutation is shed. */
+    /** Ticks without the threat until a mutation is shed that has not mastered it. */
     static final int CALM = 1200;
     private static final float[] TAKEN = {1, 0.5F, 0.2F, 0};
 
@@ -72,23 +70,24 @@ final class Body {
             float charge = Math.min(AbsoluteDefending.MAX_CHARGE, AbsoluteDefending.charge(player) + damage);
             AbsoluteDefending.setCharge(player, charge);
             player.level().playSound(null, player, SoundEvents.RESPAWN_ANCHOR_CHARGE, SoundSource.PLAYERS, 0.4F, 1 + charge / AbsoluteDefending.MAX_CHARGE);
-            player.sendOverlayMessage(Component.literal("Absorbed: " + bar(charge / AbsoluteDefending.MAX_CHARGE)).withStyle(ChatFormatting.GOLD));
         }
     }
 
     void tick(ServerPlayer player) {
-        boolean told = false;
+        Map<Threat, Float> progress = new EnumMap<>(Threat.class);
         for (var entry : new EnumMap<>(this.reactions).entrySet()) {
             Threat threat = entry.getKey();
             Reaction reaction = entry.getValue();
             reaction.calm++;
             reaction.sinceAbsorbed++;
-            if (AbsoluteDefending.level(player, threat) > 0) {
-                if (reaction.calm > CALM) {
+            int level = AbsoluteDefending.level(player, threat);
+            if (level > 0) {
+                if (reaction.calm > CALM && level < AbsoluteDefending.MASTERED) {
                     this.reactions.remove(threat);
                     AbsoluteDefending.setLevel(player, threat, 0);
                     sound(player, SoundEvents.BEACON_DEACTIVATE, 1.6F);
-                    player.sendOverlayMessage(Component.literal("Your body sheds its " + threat.armor.replaceFirst("^an? ", "") + ", but it remembers"));
+                } else if (level < AbsoluteDefending.MASTERED) {
+                    progress.put(threat, reaction.faced / GROWTH);
                 }
                 continue;
             }
@@ -96,11 +95,11 @@ final class Body {
             int needed = remembered > 0 ? RECALL : STUDY;
             if (++reaction.studied >= needed) {
                 this.grow(player, threat, Math.max(1, remembered));
-            } else if (!told) {
-                told = true;
-                player.sendOverlayMessage(Component.literal(threat.label() + (remembered > 0 ? ", remembering: " : ", studying: ") + bar(reaction.studied / (float) needed)).withStyle(ChatFormatting.RED));
+            } else {
+                progress.put(threat, reaction.studied / (float) needed);
             }
         }
+        AbsoluteDefending.setProgress(player, progress);
         if (player.getY() < player.level().getMinY() && AbsoluteDefending.level(player, Threat.VOID) > 0) {
             player.addEffect(new MobEffectInstance(MobEffects.LEVITATION, 30, 40, false, false));
             player.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 400, 0, false, false));
@@ -114,11 +113,6 @@ final class Body {
         sound(player, SoundEvents.ARMOR_EQUIP_NETHERITE.value(), 0.7F);
         sound(player, SoundEvents.BEACON_ACTIVATE, 1.2F + 0.3F * level);
         sparks(player, threat, 12 * level);
-        player.sendOverlayMessage(Component.literal(switch (level) {
-            case 1 -> "You form " + threat.armor + ": " + threat.getSerializedName() + " can only do half as much";
-            case 2 -> "Your armor grows: " + threat.getSerializedName() + " can only do a fifth";
-            default -> threat.label() + " cannot hurt you any more. Your next hit gives it back.";
-        }).withStyle(ChatFormatting.GREEN));
     }
 
     /** Everything that was absorbed goes into one hit, in the way of every threat that is mastered. */
@@ -181,10 +175,5 @@ final class Body {
 
     private static void sound(ServerPlayer player, SoundEvent sound, float pitch) {
         player.level().playSound(null, player, sound, SoundSource.PLAYERS, 1, pitch);
-    }
-
-    private static String bar(float part) {
-        int full = Math.min(20, (int) (part * 20));
-        return "|".repeat(full) + ".".repeat(20 - full);
     }
 }

@@ -31,7 +31,7 @@ public class AbsoluteDefendingTest {
         helper.succeed();
     }
 
-    /** All four stages, and that the second time is faster. */
+    /** All four stages, that the second time is faster, and that what is mastered stays. */
     @GameTest(maxTicks = 1700)
     public void bodyAdaptsAndReverts(GameTestHelper helper) {
         ServerPlayer player = player(helper);
@@ -63,14 +63,16 @@ public class AbsoluteDefendingTest {
             zombie.hurtServer(helper.getLevel(), player.damageSources().playerAttack(player), 1);
             equal(helper, zombie.getHealth(), 78F);
         });
-        helper.runAfterDelay(1200, () -> equal(helper, level(player, BLOWS), 3));
+        helper.runAfterDelay(1200, () -> equal(helper, level(player, FALLS), 1));
         helper.runAfterDelay(1300, () -> {
-            equal(helper, level(player, BLOWS), 0);
-            near(helper, player.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE), 0);
-            equal(helper, hurt(player, cactus, 4), 4F);
+            equal(helper, level(player, FALLS), 0);
+            near(helper, player.getAttributeValue(Attributes.JUMP_STRENGTH), 0.42);
+            equal(helper, hurt(player, player.damageSources().fall(), 4), 4F);
+            equal(helper, level(player, BLOWS), 3);
+            equal(helper, hurt(player, cactus, 1000), 0F);
         });
         helper.runAfterDelay(1325, () -> {
-            equal(helper, level(player, BLOWS), 3);
+            equal(helper, level(player, FALLS), 1);
             done(helper, player);
         });
     }
@@ -78,12 +80,21 @@ public class AbsoluteDefendingTest {
     @GameTest
     public void deathTeaches(GameTestHelper helper) {
         ServerPlayer player = player(helper);
+        master(helper, player, "fire");
         hurt(player, player.damageSources().explosion(null), 1000);
         equal(helper, player.isDeadOrDying(), true);
         ServerPlayer next = helper.getLevel().getServer().getPlayerList().respawn(player, false, net.minecraft.world.entity.Entity.RemovalReason.KILLED);
         equal(helper, AbsoluteDefending.remembered(next, BLASTS), 1);
         equal(helper, level(next, BLASTS), 0);
-        done(helper, next);
+        equal(helper, level(next, FIRE), 3); // mastered for ever
+        near(helper, next.getAttributeValue(Attributes.BURNING_TIME), 0);
+        equal(helper, run(helper, next, "absolute grow falls 2"), 1);
+        double jump = next.getAttributeValue(Attributes.JUMP_STRENGTH);
+        // the way back from the End
+        ServerPlayer back = helper.getLevel().getServer().getPlayerList().respawn(next, true, net.minecraft.world.entity.Entity.RemovalReason.CHANGED_DIMENSION);
+        equal(helper, level(back, FALLS), 2);
+        near(helper, back.getAttributeValue(Attributes.JUMP_STRENGTH), jump);
+        done(helper, back);
     }
 
     @GameTest

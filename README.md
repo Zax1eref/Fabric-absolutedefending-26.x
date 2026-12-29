@@ -1,17 +1,15 @@
 # The Absolute Defending
 
-A Fabric mod for Minecraft 26.3. Nothing hurts you twice in the same way: your body studies what harms it, forms armor against it, strikes back with it and sheds it when the danger is over.
+A Fabric mod for Minecraft 26.3. Nothing hurts you twice in the same way: your body studies what harms it, forms armor against it and strikes back with it. What it has mastered can never hurt you again.
 
-It is the big brother of Adaptive Defender, where resistance grows slowly and stays. Here it comes within seconds, can be seen on your body, and goes away again.
+It is the big brother of Adaptive Defender, where resistance grows slowly and stays. Here it comes within seconds and can be seen on your body.
 
 ## The four stages
 
 1. **Exposure.** The first hit of every threat hurts in full.
 2. **Study.** Your body needs 5 seconds to understand a new threat. Pain speeds that up: every health point counts for half a second. Then armor of black steel and light flies together on your body, and the threat does **half** the damage.
 3. **Escalation.** If the threat goes on, the armor grows. After every 10 damage it faces you take **a fifth**, then **nothing**. From then on you absorb the damage (up to 20): the light on your armor runs faster and turns white. Your next hit gives it back, together with the power of every threat you have mastered.
-4. **Reversion.** One minute without the threat and your body sheds the armor. It remembers, though: next time one second is enough, and the armor comes back as strong as it was.
-
-Death takes the armor but not the memory, and whatever killed you is remembered too. Leaving the game sheds the armor as well.
+4. **Mastery or reversion.** Armor that has reached the third level stays for good: not even death or leaving the game takes it. Weaker armor is shed after one minute without the threat, when you die and when you leave the game. Your body remembers it, though: next time one second is enough, and the armor comes back as strong as it was. Whatever killed you is remembered too.
 
 ## What your body can form
 
@@ -35,10 +33,17 @@ Every mutation starts with a suit that covers your chest, then your arms and leg
 
 Every level makes you a little bigger, up to a tenth. You still fit through doors.
 
+## On your screen
+
+- In the corner every threat that your body is dealing with: how far it is studied, how much of it is blocked, and its level in three small lights.
+- A banner when new armor forms and when you have become immune.
+- An arc under the crosshair for the damage you have absorbed. Your next hit lets it out.
+- Press **H** to see all threats in a circle around you. Hold the mouse over one, or use the arrow keys, to put on its armor and to read what it does.
+
 ## Commands
 
 - `/absolute` shows what your body has formed and what it remembers.
-- `/absolute reset` makes it forget everything. Operators can add players.
+- `/absolute reset` makes it forget everything, mastered armor too. Operators can add players.
 - `/absolute grow <threat> <level>` forms armor at once, for operators.
 
 ## For mod and data pack makers
@@ -47,8 +52,8 @@ The damage type tags `#absolute-defending:<threat>` decide what belongs to a thr
 
 ## Installing
 
-Needs Fabric Loader 0.20.1 or newer, Fabric API and Java 25. Install it on the server and on the clients: players without it are protected too, but cannot see the armor.
+Needs Fabric Loader 0.20.1 or newer, Fabric API and Java 25. Install it on the server and on the clients: players without it are protected too, but see nothing of it.
 
 ## Building
 
-`gradlew build` puts the mod into `build/libs` and plays through its tests on a server without a window. `python tools/textures.py` draws all textures again.
+`gradlew build` puts the mod into `build/libs` and plays through its tests on a server without a window. `python tools/textures.py` draws the armor again, `python tools/interface.py` everything on the screen.
