@@ -68,7 +68,7 @@ public final class MutationModel extends PlayerModel {
                 colors.add(threat.color);
             }
         }
-        if (suit == 0) {
+        if (suit == 0 || ArmorSwitch.hidden()) {
             return null;
         }
         float turn = now / COLOR_TIME;

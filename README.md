@@ -39,6 +39,7 @@ Every level makes you a little bigger, up to a tenth. You still fit through door
 - A banner when new armor forms and when you have become immune.
 - An arc under the crosshair for the damage you have absorbed. Your next hit lets it out.
 - Press **H** to see all threats in a circle around you. Hold the mouse over one, or use the arrow keys, to put on its armor and to read what it does.
+- Is the armor in your way? Press **Space** in that screen, or click on "Armor shown" below your character, and you no longer see any of it, neither yours nor that of others. It keeps protecting you, and other players still see it. The game remembers your choice.
 
 ## Commands
 
